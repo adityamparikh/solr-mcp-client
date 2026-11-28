@@ -183,10 +183,11 @@ class SolrAssistantCommands {
      * logging off, so this line is the only diagnostics the operator sees.
      */
     private static String upstreamFailureLine(Exception failure) {
-        return "The request failed upstream: "
-                + Objects.toString(failure.getMessage(), failure.getClass().getSimpleName())
-                + "\nThe session continues — check the Solr MCP server (and, under mcp-http, the"
-                + " service credentials), then try again.";
+        return """
+                The request failed upstream: %s
+                The session continues — check the Solr MCP server (and, under mcp-http, the \
+                service credentials), then try again."""
+                .formatted(Objects.toString(failure.getMessage(), failure.getClass().getSimpleName()));
     }
 
     /**
