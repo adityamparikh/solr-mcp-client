@@ -1,15 +1,15 @@
 [versions]
-spring-boot = "4.1.1"
+spring-boot = "4.2.0"
 spring-dependency-management = "1.1.7"
 cyclonedx = "3.4.1"
 sonarqube = "7.4.0.8496"
 jacoco = "0.8.15"
-spring-ai = "2.0.1"
+spring-ai = "2.1.0"
 # Spring Shell 4 requires Spring Boot 4+; the version feeds the spring-shell-dependencies BOM
 # import in build.gradle.kts, so the starter itself stays unversioned like the other BOM-managed
 # libraries.
 spring-shell = "4.0.3"
-springdoc = "3.1.0"
+springdoc = "3.2.1"
 # Pre-1.0, and it sits in the auth path: McpHttpOAuth2Configuration hands it the whole job of
 # attaching the outbound service token. Treat a bump as a behavioural change to be read rather than
 # a routine version bump — a 0.x minor may move a default without saying so, and this library
