@@ -2,8 +2,8 @@
 
 ## Project
 
-`solr-mcp-client` is a Java 25 Spring Boot 4.2.0-RC2 REST façade over Apache Solr MCP, using Spring AI
-2.1.0-RC2 and MCP Java SDK 2.0.0. The base package is `org.apache.solr.mcp.client`.
+`solr-mcp-client` is a Java 25 Spring Boot 4.2.0 REST façade over Apache Solr MCP, using Spring AI
+2.1.0 and MCP Java SDK 2.2.0. The base package is `org.apache.solr.mcp.client`.
 
 ## Commands
 
