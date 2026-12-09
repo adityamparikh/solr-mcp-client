@@ -35,18 +35,31 @@ the rules; the build enforces them.
 | Java, Spring and test conventions; rules from this file | `ArchitectureTest` (Taikai / ArchUnit) | change the code to follow the rule |
 | 80% instruction coverage | `jacocoTestCoverageVerification` | add tests |
 
+`ArchitectureTest` is ordered first (`@Order(1)`, enabled by
+`src/test/resources/junit-platform.properties`), so a structural mistake is reported before the
+behavioural suite runs.
+
 Rules for working inside the gates:
 
-- Run `./gradlew build` before saying a change is done, and report a failure as a failure.
-- **Never weaken a gate to get a green build.** That means: do not lower the coverage minimum or
-  add coverage exclusions; do not delete, `@Disabled` or empty out a test; do not loosen or remove a
-  rule in `ArchitectureTest`; do not exclude files from Spotless; do not add
-  `@SuppressWarnings("NullAway")` or switch a check off; do not skip tasks with `-x`. If a gate
-  looks wrong for a real case, stop and say so instead of working around it.
-- A rule worth repeating in review belongs in `ArchitectureTest`, not only in this file.
+- Run `./gradlew spotlessApply` and then `./gradlew build` before saying a change is done. Report a
+  failure as a failure, and say which verification could not run and why.
+- **Do not lower thresholds, disable tests or weaken architecture rules merely to make the build
+  pass.** That means: do not lower the coverage minimum or add coverage exclusions; do not delete,
+  `@Disabled` or empty out a test; do not loosen or remove a rule in `ArchitectureTest`; do not
+  exclude files from Spotless; do not skip tasks with `-x`. A change to the quality policy is its
+  own change, with its own explanation and review.
+- **Fix, don't silence.** No `@SuppressWarnings` (including `"NullAway"`), no `// NOSONAR`, no
+  marking a Sonar issue "won't fix" to get a gate to pass. If a finding looks like a false positive,
+  explain why and leave the decision to a person.
+- Tests assert behaviour a caller can observe: status and body, validation, failure handling, what
+  must not leak to the caller. Coverage shows what ran, not what was checked.
+- A rule you would reject a pull request for belongs in `ArchitectureTest`, not only in this file.
   `applicationConfigurationNeverUsesConditionalOnBean` and `applicationCodeStaysModelAgnostic` are
   rules from "Spring wiring rules" below made executable; add new ones the same way.
 - Spring Modulith and Taikai are test-scope dependencies. Do not add a runtime artifact of either.
+- `./gradlew sonar` publishes to SonarCloud (`SONAR_TOKEN` required). With the SonarQube MCP server
+  configured, read the rule behind each open issue before changing code, fix the root cause, then
+  re-run the build and the scan to confirm.
 
 ## Architecture
 

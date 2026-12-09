@@ -22,6 +22,7 @@ import com.enofex.taikai.Taikai;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledInNativeImage;
 import org.springframework.modulith.core.ApplicationModules;
@@ -33,9 +34,13 @@ import org.springframework.modulith.core.ApplicationModules;
  * <p>If a rule fails, fix the code. Do not delete, disable or loosen a rule to get a green build; if
  * a rule is wrong for a real case, say so in review and change it on purpose.
  *
+ * <p>Ordered first (see {@code junit-platform.properties}) so a structural mistake is reported before
+ * the behavioural suite runs.
+ *
  * <p>Pure bytecode analysis (ArchUnit): no Spring context starts. Disabled in the native test binary
  * because classpath scanning does not work under GraalVM's closed world.
  */
+@Order(1)
 @DisabledInNativeImage
 class ArchitectureTest {
 

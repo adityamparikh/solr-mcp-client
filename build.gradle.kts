@@ -237,6 +237,7 @@ spotless {
     java {
         target("src/**/*.java")
         palantirJavaFormat(libs.versions.palantir.java.format.get())
+        importOrder()
         removeUnusedImports()
         formatAnnotations()
     }
