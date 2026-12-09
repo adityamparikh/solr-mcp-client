@@ -26,6 +26,7 @@ plugins {
     alias(libs.plugins.cyclonedx)
     alias(libs.plugins.sonarqube)
     alias(libs.plugins.errorprone)
+    alias(libs.plugins.spotless)
     // Adds nativeCompile/nativeTest and makes the Spring Boot plugin contribute its AOT tasks.
     // The reachability-metadata repository is on by default in 1.x; the regular jvm build and
     // `check` are untouched (nothing depends on the native tasks).
@@ -61,6 +62,8 @@ dependencies {
     testImplementation(libs.spring.boot.opentelemetry.test)
     testImplementation(libs.spring.boot.webmvc.test)
     testImplementation(libs.spring.security.test)
+    testImplementation(libs.taikai)
+    testImplementation(libs.spring.modulith.starter.test)
     testRuntimeOnly(libs.junit.platform.launcher)
 
     errorprone(libs.error.prone.core)
@@ -225,5 +228,17 @@ sonar {
             "sonar.coverage.jacoco.xmlReportPaths",
             layout.buildDirectory.file("reports/jacoco/test/jacocoTestReport.xml").get().asFile.path
         )
+    }
+}
+
+// Formatting is a build gate, not a convention: `check` (and so `build`) runs spotlessCheck and
+// fails on any unformatted file. Fix with `./gradlew spotlessApply`; never by excluding the file.
+spotless {
+    java {
+        target("src/**/*.java")
+        palantirJavaFormat(libs.versions.palantir.java.format.get())
+        importOrder()
+        removeUnusedImports()
+        formatAnnotations()
     }
 }

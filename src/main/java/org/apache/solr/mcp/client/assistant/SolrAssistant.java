@@ -108,8 +108,7 @@ public class SolrAssistant {
      * path's spelling of the null content {@link #send} rejects
      */
     public Flux<String> stream(String conversationId, ChatRequest request) {
-        return promptFor(conversationId, request)
-                .stream()
+        return promptFor(conversationId, request).stream()
                 .content()
                 .switchIfEmpty(Flux.error(() -> EmptyAnswerException.forConversation(conversationId)));
     }
@@ -119,9 +118,7 @@ public class SolrAssistant {
      * conversation's session so the session advisors read and write the right turns.
      */
     private ChatClient.ChatClientRequestSpec promptFor(String conversationId, ChatRequest request) {
-        return chatClient.prompt()
-                .user(request.message())
-                .advisors(SessionAdvisors.session(conversationId));
+        return chatClient.prompt().user(request.message()).advisors(SessionAdvisors.session(conversationId));
     }
 
     /**
@@ -143,16 +140,13 @@ public class SolrAssistant {
      * that id is the adapter's business — the REST facade uses a header.
      */
     public record ChatRequest(
-            @NotBlank(message = "message must not be blank")
-            String message) {
-    }
+            @NotBlank(message = "message must not be blank") String message) {}
 
     /**
      * The assistant's answer, already resolved: any tool calls the model made against Solr MCP
      * happened before this was built, so the content is final text and never a pending tool call.
      */
-    public record ChatReply(String content) {
-    }
+    public record ChatReply(String content) {}
 
     /**
      * The model completed without producing any content.
@@ -174,8 +168,7 @@ public class SolrAssistant {
 
         /** The one condition this exception reports, worded for the server-side log. */
         static EmptyAnswerException forConversation(String conversationId) {
-            return new EmptyAnswerException(
-                    "The chat model returned no content for conversation " + conversationId);
+            return new EmptyAnswerException("The chat model returned no content for conversation " + conversationId);
         }
     }
 }

@@ -48,7 +48,6 @@ class ShellSuppressionConfiguration {
      */
     @Bean
     ApplicationRunner springShellApplicationRunner() {
-        return args -> {
-        };
+        return args -> {};
     }
 }

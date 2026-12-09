@@ -20,6 +20,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import java.nio.charset.StandardCharsets;
 import org.apache.solr.mcp.client.assistant.SolrAssistant;
 import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatReply;
 import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatRequest;
@@ -35,8 +36,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
-
-import java.nio.charset.StandardCharsets;
 
 /**
  * Transport-only REST facade over {@link SolrAssistant}.
@@ -81,8 +80,7 @@ public class SolrAssistantController {
      * {@code Accept: text/event-stream} would be served Server-Sent Events instead, reinstating
      * the framing this endpoint deliberately does without.
      */
-    private static final MediaType TEXT_PLAIN_UTF8 =
-            new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8);
+    private static final MediaType TEXT_PLAIN_UTF8 = new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8);
 
     private static final Logger log = LoggerFactory.getLogger(SolrAssistantController.class);
 
@@ -119,12 +117,15 @@ public class SolrAssistantController {
      * caller that omitted the header it is the only place the generated id can be learned, and
      * echoing it always spares clients a "was it present" branch.
      */
-    @PostMapping(path = "/chat", version = V1, consumes = MediaType.APPLICATION_JSON_VALUE,
+    @PostMapping(
+            path = "/chat",
+            version = V1,
+            consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<ChatReply> chat(
             @Parameter(description = "Conversation to continue; omit to start a new one. Always returned.")
-            @RequestHeader(name = CONVERSATION_ID_HEADER, defaultValue = NEW_CONVERSATION_ID)
-            String conversationId,
+                    @RequestHeader(name = CONVERSATION_ID_HEADER, defaultValue = NEW_CONVERSATION_ID)
+                    String conversationId,
             @Valid @RequestBody ChatRequest request) {
 
         return ResponseEntity.ok()
@@ -162,17 +163,19 @@ public class SolrAssistantController {
      * rejected because it would leave a program unable to tell a truncated answer from a finished
      * one. The cause is logged here, because nothing else records it.
      */
-    @PostMapping(path = "/stream", version = V1, consumes = MediaType.APPLICATION_JSON_VALUE,
+    @PostMapping(
+            path = "/stream",
+            version = V1,
+            consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.TEXT_PLAIN_VALUE)
     ResponseEntity<Flux<String>> stream(
             @Parameter(description = "Conversation to continue; omit to start a new one. Always returned.")
-            @RequestHeader(name = CONVERSATION_ID_HEADER, defaultValue = NEW_CONVERSATION_ID)
-            String conversationId,
+                    @RequestHeader(name = CONVERSATION_ID_HEADER, defaultValue = NEW_CONVERSATION_ID)
+                    String conversationId,
             @Valid @RequestBody ChatRequest request) {
 
         Flux<String> answer = assistant.stream(conversationId, request)
-                .doOnError(failure ->
-                        log.error("Upstream failure serving a streamed chat request", failure));
+                .doOnError(failure -> log.error("Upstream failure serving a streamed chat request", failure));
 
         return ResponseEntity.ok()
                 .header(CONVERSATION_ID_HEADER, conversationId)
@@ -185,9 +188,8 @@ public class SolrAssistantController {
      * {@link SolrAssistant#forget} accepts unknown ids, so a retried DELETE stays a 204.
      */
     @DeleteMapping(path = "/chat/{conversationId}", version = V1)
-    ResponseEntity<Void> forget(@PathVariable
-                                @NotBlank(message = "conversationId must not be blank")
-                                String conversationId) {
+    ResponseEntity<Void> forget(
+            @PathVariable @NotBlank(message = "conversationId must not be blank") String conversationId) {
         assistant.forget(conversationId);
         return ResponseEntity.noContent().build();
     }

@@ -81,8 +81,9 @@ class McpHttpOAuth2Configuration {
             OAuth2AuthorizedClientService authorizedClientService) {
         var manager = new AuthorizedClientServiceOAuth2AuthorizedClientManager(
                 clientRegistrationRepository, authorizedClientService);
-        manager.setAuthorizedClientProvider(
-                OAuth2AuthorizedClientProviderBuilder.builder().clientCredentials().build());
+        manager.setAuthorizedClientProvider(OAuth2AuthorizedClientProviderBuilder.builder()
+                .clientCredentials()
+                .build());
         return manager;
     }
 
@@ -108,7 +109,8 @@ class McpHttpOAuth2Configuration {
             AuthorizedClientServiceOAuth2AuthorizedClientManager authorizedClientManager,
             Tracer tracer,
             Propagator propagator) {
-        var bearerToken = new OAuth2ClientCredentialsSyncHttpRequestCustomizer(authorizedClientManager, REGISTRATION_ID);
+        var bearerToken =
+                new OAuth2ClientCredentialsSyncHttpRequestCustomizer(authorizedClientManager, REGISTRATION_ID);
         var tracePropagation = new TracePropagatingHttpRequestCustomizer(tracer, propagator);
         return (name, transport) -> transport.httpRequestCustomizer((builder, method, endpoint, body, context) -> {
             bearerToken.customize(builder, method, endpoint, body, context);
@@ -134,8 +136,8 @@ class McpHttpOAuth2Configuration {
     @Bean
     McpClientCustomizer<McpClient.SyncSpec> solrMcpTransportContextCustomizer(Tracer tracer) {
         Supplier<McpTransportContext> authentication = new AuthenticationMcpTransportContextProvider();
-        return (name, spec) -> spec.transportContextProvider(
-                () -> withCurrentTraceContext(authentication.get(), tracer));
+        return (name, spec) ->
+                spec.transportContextProvider(() -> withCurrentTraceContext(authentication.get(), tracer));
     }
 
     /**
@@ -148,8 +150,7 @@ class McpHttpOAuth2Configuration {
             return base;
         }
         TraceContext traceContext = span.context();
-        return key -> TracePropagatingHttpRequestCustomizer.TRACE_CONTEXT_KEY.equals(key)
-                ? traceContext
-                : base.get(key);
+        return key ->
+                TracePropagatingHttpRequestCustomizer.TRACE_CONTEXT_KEY.equals(key) ? traceContext : base.get(key);
     }
 }

@@ -60,11 +60,13 @@ class TracePropagatingHttpRequestCustomizerTest {
         when(tracer.currentSpan()).thenReturn(span);
         when(span.context()).thenReturn(traceContext);
         doAnswer(invocation -> {
-            HttpRequest.Builder carrier = invocation.getArgument(1);
-            Propagator.Setter<HttpRequest.Builder> setter = invocation.getArgument(2);
-            setter.set(carrier, "traceparent", TRACEPARENT);
-            return null;
-        }).when(propagator).inject(eq(traceContext), any(), any());
+                    HttpRequest.Builder carrier = invocation.getArgument(1);
+                    Propagator.Setter<HttpRequest.Builder> setter = invocation.getArgument(2);
+                    setter.set(carrier, "traceparent", TRACEPARENT);
+                    return null;
+                })
+                .when(propagator)
+                .inject(eq(traceContext), any(), any());
 
         customizer.customize(builder, "POST", ENDPOINT, "{}", McpTransportContext.EMPTY);
 
@@ -80,10 +82,12 @@ class TracePropagatingHttpRequestCustomizerTest {
         TraceContext traceContext = mock(TraceContext.class);
         when(tracer.currentSpan()).thenReturn(null);
         doAnswer(invocation -> {
-            Propagator.Setter<HttpRequest.Builder> setter = invocation.getArgument(2);
-            setter.set(invocation.getArgument(1), "traceparent", TRACEPARENT);
-            return null;
-        }).when(propagator).inject(eq(traceContext), any(), any());
+                    Propagator.Setter<HttpRequest.Builder> setter = invocation.getArgument(2);
+                    setter.set(invocation.getArgument(1), "traceparent", TRACEPARENT);
+                    return null;
+                })
+                .when(propagator)
+                .inject(eq(traceContext), any(), any());
         McpTransportContext context = McpTransportContext.create(
                 java.util.Map.of(TracePropagatingHttpRequestCustomizer.TRACE_CONTEXT_KEY, traceContext));
 
@@ -101,5 +105,4 @@ class TracePropagatingHttpRequestCustomizerTest {
         verifyNoInteractions(propagator);
         assertThat(builder.build().headers().map()).doesNotContainKey("traceparent");
     }
-
 }

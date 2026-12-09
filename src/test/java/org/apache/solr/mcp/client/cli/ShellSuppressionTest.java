@@ -16,6 +16,8 @@
  */
 package org.apache.solr.mcp.client.cli;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.apache.solr.mcp.client.mcp.McpToolVerifier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,8 +27,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.context.WebApplicationContext;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 /**
  * Verifies that adding the Spring Shell starter changed nothing for a launch without the
  * {@code cli} profile: the shell's runner is replaced by this application's no-op and the context
@@ -34,12 +34,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code McpStdioTransportWiringTest} so that what is asserted is the default launch, not a
  * test-specific variant.
  */
-@SpringBootTest(properties = {
-        "spring.ai.mcp.client.initialized=false",
-        "spring.ai.anthropic.api-key=test-key",
-        "SOLR_MCP_JAR=/opt/solr-mcp/solr-mcp.jar",
-        "SOLR_URL=http://solr.example.com:8983/solr/"
-})
+@SpringBootTest(
+        properties = {
+            "spring.ai.mcp.client.initialized=false",
+            "spring.ai.anthropic.api-key=test-key",
+            "SOLR_MCP_JAR=/opt/solr-mcp/solr-mcp.jar",
+            "SOLR_URL=http://solr.example.com:8983/solr/"
+        })
 @ActiveProfiles("mcp-stdio")
 class ShellSuppressionTest {
 

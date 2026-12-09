@@ -16,6 +16,9 @@
  */
 package org.apache.solr.mcp.client.mcp;
 
+import static java.util.Objects.requireNonNull;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.mcp.client.common.autoconfigure.properties.McpStdioClientProperties;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,9 +26,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-
-import static java.util.Objects.requireNonNull;
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Verifies the default {@code mcp-stdio} wiring without launching the Solr MCP server: the client is
@@ -39,12 +39,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * would add a second server-owned key for no behaviour. An earlier revision passed {@code PROFILES},
  * which Spring itself ignores — the fix is to pass neither.
  */
-@SpringBootTest(properties = {
-        "spring.ai.mcp.client.initialized=false",
-        "spring.ai.anthropic.api-key=test-key",
-        "SOLR_MCP_JAR=/opt/solr-mcp/solr-mcp.jar",
-        "SOLR_URL=http://solr.example.com:8983/solr/"
-})
+@SpringBootTest(
+        properties = {
+            "spring.ai.mcp.client.initialized=false",
+            "spring.ai.anthropic.api-key=test-key",
+            "SOLR_MCP_JAR=/opt/solr-mcp/solr-mcp.jar",
+            "SOLR_URL=http://solr.example.com:8983/solr/"
+        })
 @ActiveProfiles("mcp-stdio")
 class McpStdioTransportWiringTest {
 
@@ -67,7 +68,8 @@ class McpStdioTransportWiringTest {
 
     @Test
     void launchesTheSolrMcpServerFromAnExplicitJarLocation() {
-        var parameters = requireNonNull(stdioProperties.toServerParameters().get("solr-mcp"),
+        var parameters = requireNonNull(
+                stdioProperties.toServerParameters().get("solr-mcp"),
                 "the mcp-stdio profile should configure a 'solr-mcp' server");
 
         assertThat(parameters.getCommand()).isEqualTo("java");
@@ -76,16 +78,17 @@ class McpStdioTransportWiringTest {
 
     @Test
     void passesTheSolrCoordinatesTheChildCannotInherit() {
-        var parameters = requireNonNull(stdioProperties.toServerParameters().get("solr-mcp"),
+        var parameters = requireNonNull(
+                stdioProperties.toServerParameters().get("solr-mcp"),
                 "the mcp-stdio profile should configure a 'solr-mcp' server");
 
-        assertThat(parameters.getEnv())
-                .containsEntry("SOLR_URL", "http://solr.example.com:8983/solr/");
+        assertThat(parameters.getEnv()).containsEntry("SOLR_URL", "http://solr.example.com:8983/solr/");
     }
 
     @Test
     void leavesTheServerProfileToTheServersOwnDefault() {
-        var parameters = requireNonNull(stdioProperties.toServerParameters().get("solr-mcp"),
+        var parameters = requireNonNull(
+                stdioProperties.toServerParameters().get("solr-mcp"),
                 "the mcp-stdio profile should configure a 'solr-mcp' server");
 
         assertThat(parameters.getEnv())

@@ -69,7 +69,11 @@ public final class TracePropagatingHttpRequestCustomizer implements McpSyncHttpC
     }
 
     @Override
-    public void customize(HttpRequest.Builder builder, String method, URI endpoint, @Nullable String body,
+    public void customize(
+            HttpRequest.Builder builder,
+            String method,
+            URI endpoint,
+            @Nullable String body,
             McpTransportContext context) {
         TraceContext traceContext = traceContext(context);
         if (traceContext != null) {
@@ -90,5 +94,4 @@ public final class TracePropagatingHttpRequestCustomizer implements McpSyncHttpC
         Span span = tracer.currentSpan();
         return span != null ? span.context() : null;
     }
-
 }
