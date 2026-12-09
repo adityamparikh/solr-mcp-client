@@ -18,6 +18,9 @@ package org.apache.solr.mcp.client.cli;
 
 import io.modelcontextprotocol.spec.McpError;
 import io.modelcontextprotocol.spec.McpTransportException;
+import java.io.PrintWriter;
+import java.util.Objects;
+import java.util.UUID;
 import org.apache.solr.mcp.client.assistant.SolrAssistant;
 import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatRequest;
 import org.apache.solr.mcp.client.assistant.SolrAssistant.EmptyAnswerException;
@@ -30,10 +33,6 @@ import org.springframework.shell.core.command.annotation.Arguments;
 import org.springframework.shell.core.command.annotation.Command;
 import org.springframework.shell.core.command.annotation.CommandGroup;
 import org.springframework.web.client.RestClientException;
-
-import java.io.PrintWriter;
-import java.util.Objects;
-import java.util.UUID;
 
 /**
  * The shell's commands, mapped directly onto {@link SolrAssistant}.
@@ -122,8 +121,12 @@ class SolrAssistantCommands {
             return assistant.send(conversationId, new ChatRequest(input)).content();
         } catch (EmptyAnswerException e) {
             return EMPTY_ANSWER_LINE;
-        } catch (RestClientException | McpError | McpTransportException | ToolExecutionException
-                 | ToolCallLimitExceededException | OAuth2AuthorizationException e) {
+        } catch (RestClientException
+                | McpError
+                | McpTransportException
+                | ToolExecutionException
+                | ToolCallLimitExceededException
+                | OAuth2AuthorizationException e) {
             return upstreamFailureLine(e);
         }
     }
@@ -170,8 +173,12 @@ class SolrAssistantCommands {
             out.println();
         } catch (EmptyAnswerException e) {
             printBeneathAnswer(out, EMPTY_ANSWER_LINE);
-        } catch (RestClientException | McpError | McpTransportException | ToolExecutionException
-                 | ToolCallLimitExceededException | OAuth2AuthorizationException e) {
+        } catch (RestClientException
+                | McpError
+                | McpTransportException
+                | ToolExecutionException
+                | ToolCallLimitExceededException
+                | OAuth2AuthorizationException e) {
             printBeneathAnswer(out, upstreamFailureLine(e));
         }
         terminal.flush();
@@ -202,8 +209,8 @@ class SolrAssistantCommands {
         return """
                 The request failed upstream: %s
                 The session continues — check the Solr MCP server (and, under mcp-http, the \
-                service credentials), then try again."""
-                .formatted(Objects.toString(failure.getMessage(), failure.getClass().getSimpleName()));
+                service credentials), then try again.""".formatted(Objects.toString(
+                failure.getMessage(), failure.getClass().getSimpleName()));
     }
 
     /**

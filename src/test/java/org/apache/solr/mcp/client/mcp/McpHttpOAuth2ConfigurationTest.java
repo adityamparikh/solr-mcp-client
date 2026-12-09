@@ -16,6 +16,14 @@
  */
 package org.apache.solr.mcp.client.mcp;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
@@ -29,19 +37,11 @@ import java.time.Instant;
 import org.apache.solr.mcp.client.observability.TracePropagatingHttpRequestCustomizer;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.BDDMockito.then;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 /**
  * The transport builder holds a single request customizer, so the configuration composes two
@@ -67,19 +67,22 @@ class McpHttpOAuth2ConfigurationTest {
     @Test
     void installsACustomizerCarryingBothTokenAndTraceContext() {
         var transport = mock(HttpClientStreamableHttpTransport.Builder.class);
-        when(manager.authorize(any())).thenReturn(new OAuth2AuthorizedClient(
-                clientRegistration(), "solr-mcp-client", accessToken()));
+        when(manager.authorize(any()))
+                .thenReturn(new OAuth2AuthorizedClient(clientRegistration(), "solr-mcp-client", accessToken()));
         Span span = mock(Span.class);
         TraceContext traceContext = mock(TraceContext.class);
         when(tracer.currentSpan()).thenReturn(span);
         when(span.context()).thenReturn(traceContext);
         doAnswer(invocation -> {
-            Propagator.Setter<HttpRequest.Builder> setter = invocation.getArgument(2);
-            setter.set(invocation.getArgument(1), "traceparent", TRACEPARENT);
-            return null;
-        }).when(propagator).inject(eq(traceContext), any(), any());
+                    Propagator.Setter<HttpRequest.Builder> setter = invocation.getArgument(2);
+                    setter.set(invocation.getArgument(1), "traceparent", TRACEPARENT);
+                    return null;
+                })
+                .when(propagator)
+                .inject(eq(traceContext), any(), any());
 
-        new McpHttpOAuth2Configuration().solrMcpRequestCustomizer(manager, tracer, propagator)
+        new McpHttpOAuth2Configuration()
+                .solrMcpRequestCustomizer(manager, tracer, propagator)
                 .customize("solr-mcp", transport);
 
         ArgumentCaptor<McpSyncHttpClientRequestCustomizer> installed =
@@ -107,19 +110,20 @@ class McpHttpOAuth2ConfigurationTest {
         when(tracer.currentSpan()).thenReturn(span);
         when(span.context()).thenReturn(traceContext);
 
-        new McpHttpOAuth2Configuration().solrMcpTransportContextCustomizer(tracer)
+        new McpHttpOAuth2Configuration()
+                .solrMcpTransportContextCustomizer(tracer)
                 .customize("solr-mcp", spec);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<java.util.function.Supplier<McpTransportContext>> provider =
                 ArgumentCaptor.forClass(java.util.function.Supplier.class);
         then(spec).should().transportContextProvider(provider.capture());
-        assertThat(provider.getValue().get()
-                .get(TracePropagatingHttpRequestCustomizer.TRACE_CONTEXT_KEY)).isSameAs(traceContext);
+        assertThat(provider.getValue().get().get(TracePropagatingHttpRequestCustomizer.TRACE_CONTEXT_KEY))
+                .isSameAs(traceContext);
 
         when(tracer.currentSpan()).thenReturn(null);
-        assertThat(provider.getValue().get()
-                .get(TracePropagatingHttpRequestCustomizer.TRACE_CONTEXT_KEY)).isNull();
+        assertThat(provider.getValue().get().get(TracePropagatingHttpRequestCustomizer.TRACE_CONTEXT_KEY))
+                .isNull();
     }
 
     private ClientRegistration clientRegistration() {
@@ -132,7 +136,10 @@ class McpHttpOAuth2ConfigurationTest {
     }
 
     private OAuth2AccessToken accessToken() {
-        return new OAuth2AccessToken(OAuth2AccessToken.TokenType.BEARER, "test-token",
-                Instant.now(), Instant.now().plusSeconds(300));
+        return new OAuth2AccessToken(
+                OAuth2AccessToken.TokenType.BEARER,
+                "test-token",
+                Instant.now(),
+                Instant.now().plusSeconds(300));
     }
 }

@@ -16,6 +16,14 @@
  */
 package org.apache.solr.mcp.client.web;
 
+import static org.apache.solr.mcp.client.web.SolrAssistantController.CONVERSATION_ID_HEADER;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import org.apache.solr.mcp.client.assistant.SolrAssistant;
 import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatReply;
 import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatRequest;
@@ -28,14 +36,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.apache.solr.mcp.client.web.SolrAssistantController.CONVERSATION_ID_HEADER;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.BDDMockito.given;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 // spring.ai.model.chat is pinned throughout so these slices do not depend on which model API
 // keys a developer happens to have exported.
 class ApiCorsConfigurationTest {
@@ -45,12 +45,16 @@ class ApiCorsConfigurationTest {
             {"message":"Find documents about SolrCloud"}""";
 
     @Nested
-    @WebMvcTest(controllers = SolrAssistantController.class,
+    @WebMvcTest(
+            controllers = SolrAssistantController.class,
             properties = {"spring.ai.model.chat=none", "solr.mcp.client.cors.allowed-origins=" + UI_ORIGIN})
     class WhenAnOriginIsAllowed {
 
-        @Autowired MockMvc mockMvc;
-        @MockitoBean SolrAssistant assistant;
+        @Autowired
+        MockMvc mockMvc;
+
+        @MockitoBean
+        SolrAssistant assistant;
 
         @Test
         void exposesTheConversationHeaderToTheBrowser() throws Exception {
@@ -58,39 +62,50 @@ class ApiCorsConfigurationTest {
 
             // Without this the browser reads null for X-AI-Conversation-Id and every request looks
             // like a new conversation, with no error to notice.
-            mockMvc.perform(post("/api/v1/chat").header(HttpHeaders.ORIGIN, UI_ORIGIN)
-                            .contentType(MediaType.APPLICATION_JSON).content(BODY))
+            mockMvc.perform(post("/api/v1/chat")
+                            .header(HttpHeaders.ORIGIN, UI_ORIGIN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(BODY))
                     .andExpect(status().isOk())
                     .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, UI_ORIGIN))
-                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS,
-                            CONVERSATION_ID_HEADER));
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, CONVERSATION_ID_HEADER));
         }
 
         @Test
         void refusesAnOriginThatWasNotAllowed() throws Exception {
-            mockMvc.perform(post("/api/v1/chat").header(HttpHeaders.ORIGIN, "https://evil.example.com")
-                            .contentType(MediaType.APPLICATION_JSON).content(BODY))
+            mockMvc.perform(post("/api/v1/chat")
+                            .header(HttpHeaders.ORIGIN, "https://evil.example.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(BODY))
                     .andExpect(status().isForbidden());
         }
     }
 
     @Nested
-    @WebMvcTest(controllers = SolrAssistantController.class,
-            properties = {"spring.ai.model.chat=none",
-                    "solr.mcp.client.cors.allowed-origins=" + UI_ORIGIN + ",https://admin.example.com"})
+    @WebMvcTest(
+            controllers = SolrAssistantController.class,
+            properties = {
+                "spring.ai.model.chat=none",
+                "solr.mcp.client.cors.allowed-origins=" + UI_ORIGIN + ",https://admin.example.com"
+            })
     class WhenSeveralOriginsAreAllowed {
 
-        @Autowired MockMvc mockMvc;
-        @MockitoBean SolrAssistant assistant;
+        @Autowired
+        MockMvc mockMvc;
+
+        @MockitoBean
+        SolrAssistant assistant;
 
         @Test
         void admitsEachOfThem() throws Exception {
             given(assistant.send(anyString(), any(ChatRequest.class))).willReturn(new ChatReply("ok"));
 
             // A comma-separated value must become several origins, not one nonsensical origin.
-            for (String origin : new String[]{UI_ORIGIN, "https://admin.example.com"}) {
-                mockMvc.perform(post("/api/v1/chat").header(HttpHeaders.ORIGIN, origin)
-                                .contentType(MediaType.APPLICATION_JSON).content(BODY))
+            for (String origin : new String[] {UI_ORIGIN, "https://admin.example.com"}) {
+                mockMvc.perform(post("/api/v1/chat")
+                                .header(HttpHeaders.ORIGIN, origin)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(BODY))
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin));
             }
@@ -98,13 +113,19 @@ class ApiCorsConfigurationTest {
     }
 
     @Nested
-    @WebMvcTest(controllers = SolrAssistantController.class,
-            properties = {"spring.ai.model.chat=none",
-                    "solr.mcp.client.cors.allowed-origins=" + UI_ORIGIN + ", https://admin.example.com,"})
+    @WebMvcTest(
+            controllers = SolrAssistantController.class,
+            properties = {
+                "spring.ai.model.chat=none",
+                "solr.mcp.client.cors.allowed-origins=" + UI_ORIGIN + ", https://admin.example.com,"
+            })
     class WhenTheOriginListIsWrittenLoosely {
 
-        @Autowired MockMvc mockMvc;
-        @MockitoBean SolrAssistant assistant;
+        @Autowired
+        MockMvc mockMvc;
+
+        @MockitoBean
+        SolrAssistant assistant;
 
         @Test
         void admitsAnOriginThatFollowsACommaAndSpace() throws Exception {
@@ -112,27 +133,34 @@ class ApiCorsConfigurationTest {
 
             // Spring compares origins verbatim, so an untrimmed " https://admin.example.com" would
             // never match the browser's Origin header and that UI would be refused with a 403.
-            mockMvc.perform(post("/api/v1/chat").header(HttpHeaders.ORIGIN, "https://admin.example.com")
-                            .contentType(MediaType.APPLICATION_JSON).content(BODY))
+            mockMvc.perform(post("/api/v1/chat")
+                            .header(HttpHeaders.ORIGIN, "https://admin.example.com")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(BODY))
                     .andExpect(status().isOk())
-                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN,
-                            "https://admin.example.com"));
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://admin.example.com"));
         }
     }
 
     @Nested
-    @WebMvcTest(controllers = SolrAssistantController.class,
+    @WebMvcTest(
+            controllers = SolrAssistantController.class,
             properties = {"spring.ai.model.chat=none", "solr.mcp.client.cors.allowed-origins= , "})
     class WhenTheOriginListIsBlank {
 
-        @Autowired MockMvc mockMvc;
-        @MockitoBean SolrAssistant assistant;
+        @Autowired
+        MockMvc mockMvc;
+
+        @MockitoBean
+        SolrAssistant assistant;
 
         @Test
         void allowsNoCrossOriginAccessAtAll() throws Exception {
             // Blank entries are not origins; a list of nothing but separators is the same as unset.
-            mockMvc.perform(post("/api/v1/chat").header(HttpHeaders.ORIGIN, UI_ORIGIN)
-                            .contentType(MediaType.APPLICATION_JSON).content(BODY))
+            mockMvc.perform(post("/api/v1/chat")
+                            .header(HttpHeaders.ORIGIN, UI_ORIGIN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(BODY))
                     .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
         }
     }
@@ -141,15 +169,20 @@ class ApiCorsConfigurationTest {
     @WebMvcTest(controllers = SolrAssistantController.class, properties = "spring.ai.model.chat=none")
     class WhenNoOriginIsConfigured {
 
-        @Autowired MockMvc mockMvc;
-        @MockitoBean SolrAssistant assistant;
+        @Autowired
+        MockMvc mockMvc;
+
+        @MockitoBean
+        SolrAssistant assistant;
 
         @Test
         void allowsNoCrossOriginAccessAtAll() throws Exception {
             // The default deployment is same-origin; an unqualified addMapping would have allowed
             // every origin instead.
-            mockMvc.perform(post("/api/v1/chat").header(HttpHeaders.ORIGIN, UI_ORIGIN)
-                            .contentType(MediaType.APPLICATION_JSON).content(BODY))
+            mockMvc.perform(post("/api/v1/chat")
+                            .header(HttpHeaders.ORIGIN, UI_ORIGIN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(BODY))
                     .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
         }
     }

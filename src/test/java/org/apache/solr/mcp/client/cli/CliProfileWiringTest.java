@@ -16,6 +16,9 @@
  */
 package org.apache.solr.mcp.client.cli;
 
+import static java.util.Objects.requireNonNull;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.apache.solr.mcp.client.mcp.McpToolVerifier;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.mcp.client.common.autoconfigure.properties.McpStdioClientProperties;
@@ -31,9 +34,6 @@ import org.springframework.shell.jline.PromptProvider;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import static java.util.Objects.requireNonNull;
-import static org.assertj.core.api.Assertions.assertThat;
-
 /**
  * Verifies the {@code cli,mcp-stdio} composition wires a REPL over the same assistant, without
  * starting one: a {@code @SpringBootTest} executes {@code ApplicationRunner} beans, and under the
@@ -47,13 +47,15 @@ import static org.assertj.core.api.Assertions.assertThat;
  * What belongs to the profile — and is asserted — is the {@code spring.main.web-application-type}
  * property that makes the real application non-web.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
-        "spring.ai.mcp.client.initialized=false",
-        "spring.ai.anthropic.api-key=test-key",
-        "SOLR_MCP_JAR=/opt/solr-mcp/solr-mcp.jar",
-        "SOLR_URL=http://solr.example.com:8983/solr/",
-        "spring.shell.context.close=false"
-})
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.NONE,
+        properties = {
+            "spring.ai.mcp.client.initialized=false",
+            "spring.ai.anthropic.api-key=test-key",
+            "SOLR_MCP_JAR=/opt/solr-mcp/solr-mcp.jar",
+            "SOLR_URL=http://solr.example.com:8983/solr/",
+            "spring.shell.context.close=false"
+        })
 @ActiveProfiles({"cli", "mcp-stdio"})
 class CliProfileWiringTest {
 
@@ -86,15 +88,17 @@ class CliProfileWiringTest {
         // Asserted against the cli document itself rather than the merged environment: mcp-stdio
         // is active here too and also turns the console off, which would mask a cli profile that
         // forgot to — the guarantee must hold just as much for the cli,mcp-http composition.
-        var cliDocument = ((ConfigurableEnvironment) environment).getPropertySources().stream()
-                .filter(source -> source.getName().contains("application-cli.yml"))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("application-cli.yml should be loaded"));
+        var cliDocument = ((ConfigurableEnvironment) environment)
+                .getPropertySources().stream()
+                        .filter(source -> source.getName().contains("application-cli.yml"))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("application-cli.yml should be loaded"));
 
         assertThat(cliDocument.getProperty("logging.threshold.console")).isEqualTo("OFF");
         // With the console silenced the failing export would just retry invisibly every publish
         // interval, so the metrics push is switched off at the source as well.
-        assertThat(cliDocument.getProperty("management.otlp.metrics.export.enabled")).isEqualTo(false);
+        assertThat(cliDocument.getProperty("management.otlp.metrics.export.enabled"))
+                .isEqualTo(false);
     }
 
     @Test
@@ -149,7 +153,9 @@ class CliProfileWiringTest {
         // The cli profile selects the inbound adapter only; the outbound wiring must be exactly
         // what mcp-stdio alone produces (same assertion as McpStdioTransportWiringTest).
         var parameters = requireNonNull(
-                context.getBean(McpStdioClientProperties.class).toServerParameters().get("solr-mcp"),
+                context.getBean(McpStdioClientProperties.class)
+                        .toServerParameters()
+                        .get("solr-mcp"),
                 "the mcp-stdio profile should configure a 'solr-mcp' server");
 
         assertThat(parameters.getCommand()).isEqualTo("java");

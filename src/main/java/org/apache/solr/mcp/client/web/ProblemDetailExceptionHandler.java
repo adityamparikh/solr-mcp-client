@@ -19,6 +19,10 @@ package org.apache.solr.mcp.client.web;
 import io.modelcontextprotocol.spec.McpError;
 import io.modelcontextprotocol.spec.McpTransportException;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.apache.solr.mcp.client.assistant.SolrAssistant;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -43,11 +47,6 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.time.Instant;
-import java.util.Objects;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
 /**
  * Maps failures onto RFC 9457 {@link ProblemDetail} responses.
  *
@@ -60,10 +59,8 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ProblemDetailExceptionHandler.class);
 
-    private static final String UNAVAILABLE_DETAIL =
-            "The Solr assistant is temporarily unavailable. Please retry.";
-    private static final String FAILED_DETAIL =
-            "The Solr assistant could not complete the request.";
+    private static final String UNAVAILABLE_DETAIL = "The Solr assistant is temporarily unavailable. Please retry.";
+    private static final String FAILED_DETAIL = "The Solr assistant could not complete the request.";
     private static final String VALIDATION_FALLBACK = "Request validation failed";
 
     private static final String VALIDATION_TITLE = "Request Validation Failed";
@@ -84,8 +81,7 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
      */
     @Override
     protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException exception, HttpHeaders headers,
-            HttpStatusCode status, WebRequest request) {
+            MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         return handleExceptionInternal(exception, invalidBody(exception), headers, status, request);
     }
 
@@ -94,8 +90,8 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
      * asserted directly, without standing up a web context to raise the exception.
      */
     static ProblemDetail invalidBody(MethodArgumentNotValidException exception) {
-        return badRequest(joinDistinct(exception.getBindingResult().getFieldErrors().stream()
-                .map(FieldError::getDefaultMessage)));
+        return badRequest(joinDistinct(
+                exception.getBindingResult().getFieldErrors().stream().map(FieldError::getDefaultMessage)));
     }
 
     /**
@@ -105,8 +101,10 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
      */
     @Override
     protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
-            HandlerMethodValidationException exception, HttpHeaders headers,
-            HttpStatusCode status, WebRequest request) {
+            HandlerMethodValidationException exception,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
         return handleExceptionInternal(exception, invalidParameter(exception), headers, status, request);
     }
 
@@ -139,9 +137,14 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
      * raises a bare {@code IllegalStateException} for an unparseable API version segment, which
      * must stay a 400 about the request rather than becoming a 502 about the upstream.
      */
-    @ExceptionHandler({RestClientException.class, McpError.class, ToolExecutionException.class,
-            ToolCallLimitExceededException.class, OAuth2AuthorizationException.class,
-            SolrAssistant.EmptyAnswerException.class})
+    @ExceptionHandler({
+        RestClientException.class,
+        McpError.class,
+        ToolExecutionException.class,
+        ToolCallLimitExceededException.class,
+        OAuth2AuthorizationException.class,
+        SolrAssistant.EmptyAnswerException.class
+    })
     @ResponseStatus(HttpStatus.BAD_GATEWAY)
     ProblemDetail handleUpstreamFailure(RuntimeException exception, HttpServletResponse response) {
         log.error("Upstream failure serving a chat request", exception);
@@ -176,8 +179,7 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
      * receives a 400 with an empty explanation.
      */
     private static ProblemDetail badRequest(String detail) {
-        return problem(HttpStatus.BAD_REQUEST, detail.isEmpty() ? VALIDATION_FALLBACK : detail,
-                VALIDATION_TITLE);
+        return problem(HttpStatus.BAD_REQUEST, detail.isEmpty() ? VALIDATION_FALLBACK : detail, VALIDATION_TITLE);
     }
 
     /**
@@ -185,10 +187,7 @@ class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
      * repeats so a caller reads each distinct problem once.
      */
     private static String joinDistinct(Stream<@Nullable String> messages) {
-        return messages
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.joining(MESSAGE_SEPARATOR));
+        return messages.filter(Objects::nonNull).distinct().collect(Collectors.joining(MESSAGE_SEPARATOR));
     }
 
     /**

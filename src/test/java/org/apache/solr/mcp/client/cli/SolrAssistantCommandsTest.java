@@ -16,22 +16,6 @@
  */
 package org.apache.solr.mcp.client.cli;
 
-import org.apache.solr.mcp.client.assistant.SolrAssistant;
-import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatReply;
-import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatRequest;
-import org.apache.solr.mcp.client.assistant.SolrAssistant.EmptyAnswerException;
-import org.jline.terminal.Terminal;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.web.client.ResourceAccessException;
-import reactor.core.publisher.Flux;
-
-import java.io.PrintWriter;
-import java.io.StringWriter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,6 +27,21 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.apache.solr.mcp.client.assistant.SolrAssistant;
+import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatReply;
+import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatRequest;
+import org.apache.solr.mcp.client.assistant.SolrAssistant.EmptyAnswerException;
+import org.jline.terminal.Terminal;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.web.client.ResourceAccessException;
+import reactor.core.publisher.Flux;
 
 class SolrAssistantCommandsTest {
 
@@ -63,9 +62,11 @@ class SolrAssistantCommandsTest {
         PrintWriter writer = new PrintWriter(sink);
         when(terminal.writer()).thenReturn(writer);
         doAnswer(invocation -> {
-            writer.flush();
-            return null;
-        }).when(terminal).flush();
+                    writer.flush();
+                    return null;
+                })
+                .when(terminal)
+                .flush();
         return terminal;
     }
 
@@ -153,9 +154,7 @@ class SolrAssistantCommandsTest {
 
         String answer = commands.chat("anything");
 
-        assertThat(answer)
-                .contains("failed upstream")
-                .contains("Connection refused to solr-mcp");
+        assertThat(answer).contains("failed upstream").contains("Connection refused to solr-mcp");
 
         // The session carries on: the next ask still reaches the assistant.
         when(assistant.send(anyString(), any(ChatRequest.class))).thenReturn(new ChatReply("ok"));
@@ -201,7 +200,8 @@ class SolrAssistantCommandsTest {
         // A stream can fail having already produced text. The partial answer must stay on screen —
         // it is what the model actually said — with the failure reported after it.
         when(assistant.stream(anyString(), any(ChatRequest.class)))
-                .thenReturn(Flux.concat(Flux.just("I found "),
+                .thenReturn(Flux.concat(
+                        Flux.just("I found "),
                         Flux.error(new ResourceAccessException("Connection refused to solr-mcp"))));
 
         commands.stream("how many documents are there");
