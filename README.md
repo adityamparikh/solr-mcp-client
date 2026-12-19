@@ -34,7 +34,7 @@ REST service on the same port in every profile.
 | --- | --- |
 | Java toolchain | 25 |
 | Spring Boot | 4.2.0 |
-| Spring AI | 2.1.0 |
+| Spring AI | 2.1.1 |
 | springdoc-openapi | 3.2.1 |
 | Build | Gradle (Kotlin DSL) + version catalog |
 | HTTP port | **9090** (`server.port`) |
