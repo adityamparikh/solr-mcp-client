@@ -50,6 +50,14 @@ logging:
   threshold:
     console: "OFF"
 
+# The REPL silences its console, so it should not wait, without saying so, for a Grafana container.
+# Inert outside development runs, where Arconia is not on the classpath.
+arconia:
+  dev:
+    services:
+      lgtm:
+        enabled: false
+
 management:
   otlp:
     metrics:

@@ -68,7 +68,9 @@ REST service on the same port in every profile.
 - **A reachable Solr MCP server**, in one of the three shapes described in
   [Transports](docs/transports.md). The application refuses to start if it cannot list any tools
   from one.
-- Docker, for the `mcp-stdio-docker` profile only.
+- Docker, for the `mcp-stdio-docker` profile, and for the Grafana container that development runs
+  start. Set `ARCONIA_DEV_SERVICES_LGTM_ENABLED=false` to run without it; see
+  [Observability](docs/observability.md#local-grafana-in-development).
 
 ---
 

@@ -57,6 +57,12 @@ dependencies {
   //  implementation(libs.spring.ai.anthropic)
     implementation(libs.spring.shell.starter.ffm)
 
+    // Starts a Grafana LGTM container for bootRun and IDE runs and points the OTLP exporters at it.
+    // developmentOnly rather than Arconia's suggested testAndDevelopmentOnly: with Spring Boot's
+    // OpenTelemetry starter it would start in every context test too, and tests here must not
+    // need a live service. developmentOnly also keeps its libraries out of the packaged application.
+    developmentOnly(libs.arconia.dev.services.lgtm)
+
     testImplementation(libs.spring.boot.actuator.test)
     testImplementation(libs.spring.boot.opentelemetry.test)
     testImplementation(libs.spring.boot.webmvc.test)
@@ -93,6 +99,7 @@ tasks.withType<JavaCompile>().configureEach {
 dependencyManagement {
     imports {
         mavenBom("org.springframework.ai:spring-ai-bom:${libs.versions.spring.ai.get()}")
+        mavenBom("io.arconia:arconia-bom:${libs.versions.arconia.get()}")
         mavenBom("org.springframework.shell:spring-shell-dependencies:${libs.versions.spring.shell.get()}")
     }
 }

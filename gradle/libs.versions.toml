@@ -5,6 +5,8 @@ cyclonedx = "3.4.1"
 sonarqube = "7.4.0.8496"
 jacoco = "0.8.15"
 spring-ai = "2.1.1"
+# Each Arconia minor is built on one Spring Boot minor (1.0 on 4.2); move the two together.
+arconia = "1.0.0"
 # Spring Shell 4 requires Spring Boot 4+; the version feeds the spring-shell-dependencies BOM
 # import in build.gradle.kts, so the starter itself stays unversioned like the other BOM-managed
 # libraries.
@@ -50,6 +52,8 @@ spring-ai-session-autoconfigure = { module = "org.springframework.ai:spring-ai-a
 # usable outside a real terminal.
 spring-shell-starter-ffm = { module = "org.springframework.shell:spring-shell-starter-ffm" }
 spring-ai-anthropic = { module = "org.springframework.ai:spring-ai-starter-model-anthropic" }
+# Version managed by the Arconia BOM imported in build.gradle.kts.
+arconia-dev-services-lgtm = { module = "io.arconia:arconia-dev-services-lgtm" }
 spring-boot-actuator-test = { module = "org.springframework.boot:spring-boot-starter-actuator-test" }
 spring-boot-opentelemetry-test = { module = "org.springframework.boot:spring-boot-starter-opentelemetry-test" }
 spring-boot-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }

@@ -143,6 +143,10 @@ shared `config` or `service` package.
   auto-configured `springShellApplicationRunner` with a no-op under `@Profile("!cli")`; that back-off
   is by `@ConditionalOnMissingBean`, so adding any other `ApplicationRunner` bean would silently
   disable the `cli` shell — use an `ApplicationListener` for startup work instead.
+- Arconia is on the classpath of development runs only, for its Grafana LGTM Dev Service. Keep it
+  `developmentOnly`, and keep `arconia.bootstrap.profiles.enabled=false` in
+  `META-INF/arconia-bootstrap.properties`: the `dev` profile Arconia would activate replaces the
+  `mcp-stdio` default. The setting has no effect in `application.yml`.
 - `mcp-stdio` is the default and launches the local Solr MCP process. `SOLR_MCP_JAR` must be an
   absolute path. Pass the child only what it cannot default or inherit: `SOLR_URL`, which the SDK's
   environment allowlist would otherwise drop. Do not name the server's profile — it defaults to
