@@ -18,6 +18,28 @@ Only `health` and `info` are exposed through the actuator
 (`management.endpoints.web.exposure.include`); there is no metrics scrape endpoint. Metrics leave
 by push, or not at all.
 
+## Local Grafana in development
+
+`./gradlew bootRun` and IDE runs start a Grafana LGTM container (Grafana, Loki, Tempo, Prometheus and
+an OpenTelemetry Collector) through the
+[Arconia Dev Service](https://docs.arconia.io/arconia/latest/dev-services/lgtm/), and send traces and
+metrics to it with no endpoint to configure. Grafana gets a random port. The stdio profiles silence the
+console, so the startup message naming that port is not shown; ask Docker for the port mapped to 3000:
+
+```bash
+docker ps --filter label=io.arconia.dev-service.name=lgtm
+```
+
+Or fix the port with `ARCONIA_DEV_SERVICES_LGTM_PORT=3000`.
+
+- It needs Docker. Without it, or to use your own collector, set
+  `ARCONIA_DEV_SERVICES_LGTM_ENABLED=false`. While the Dev Service runs, its connection takes
+  precedence over any OTLP endpoint you configure.
+- The `cli` profile turns it off.
+- It is a `developmentOnly` dependency, so tests do not run with it and its libraries are not packaged.
+- `META-INF/arconia-bootstrap.properties` turns off Arconia's automatic `dev` profile, which would
+  otherwise displace the `mcp-stdio` default profile.
+
 ## The gRPC caveat for metrics
 
 Spring Boot's OpenTelemetry starter has an asymmetry: traces and logs go through the OpenTelemetry
