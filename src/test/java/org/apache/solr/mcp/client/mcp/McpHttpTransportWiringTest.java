@@ -16,6 +16,11 @@
  */
 package org.apache.solr.mcp.client.mcp;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -32,11 +37,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 /**
  * Boots the real application context in the {@code mcp-http} profile.
  *
@@ -45,14 +45,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * on user configuration, which never matches, and the OAuth2 manager was the request-bound variant
  * that cannot issue a token during MCP client initialization.
  */
-@SpringBootTest(properties = {
-        "spring.ai.mcp.client.initialized=false",
-        "spring.ai.anthropic.api-key=test-key",
-        "SOLR_MCP_HTTP_URL=https://solr-mcp.example.com",
-        "SOLR_MCP_OAUTH_CLIENT_ID=test-client",
-        "SOLR_MCP_OAUTH_CLIENT_SECRET=test-secret",
-        "SOLR_MCP_OAUTH_TOKEN_URI=https://idp.example.com/token"
-})
+@SpringBootTest(
+        properties = {
+            "spring.ai.mcp.client.initialized=false",
+            "spring.ai.anthropic.api-key=test-key",
+            "SOLR_MCP_HTTP_URL=https://solr-mcp.example.com",
+            "SOLR_MCP_OAUTH_CLIENT_ID=test-client",
+            "SOLR_MCP_OAUTH_CLIENT_SECRET=test-secret",
+            "SOLR_MCP_OAUTH_TOKEN_URI=https://idp.example.com/token"
+        })
 @AutoConfigureMockMvc
 @ActiveProfiles("mcp-http")
 class McpHttpTransportWiringTest {
@@ -100,7 +101,9 @@ class McpHttpTransportWiringTest {
     void documentsTheApi() throws Exception {
         String document = mockMvc.perform(get("/api-docs"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         // The Info block binds from springdoc.open-api.info in application.yml — there is no
         // OpenAPI bean to inspect, so the served document is the thing to assert on.
@@ -115,7 +118,8 @@ class McpHttpTransportWiringTest {
 
     @Test
     void leavesTheRestFacadeUnauthenticated() throws Exception {
-        mockMvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"message":""}"""))
                 .andExpect(status().isBadRequest());

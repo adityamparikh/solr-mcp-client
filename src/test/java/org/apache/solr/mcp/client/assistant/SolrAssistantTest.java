@@ -16,15 +16,6 @@
  */
 package org.apache.solr.mcp.client.assistant;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.session.SessionService;
-import org.springframework.ai.session.advisor.SessionMemoryAdvisor;
-import reactor.core.publisher.Flux;
-
-import java.util.List;
-import java.util.function.Consumer;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,6 +23,14 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.advisor.SessionMemoryAdvisor;
+import reactor.core.publisher.Flux;
 
 class SolrAssistantTest {
 
@@ -48,14 +47,16 @@ class SolrAssistantTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.user("Find documents about SolrCloud")).thenReturn(requestSpec);
         doAnswer(invocation -> {
-            invocation.<Consumer<ChatClient.AdvisorSpec>>getArgument(0).accept(advisorSpec);
-            return requestSpec;
-        }).when(requestSpec).advisors(any(Consumer.class));
+                    invocation.<Consumer<ChatClient.AdvisorSpec>>getArgument(0).accept(advisorSpec);
+                    return requestSpec;
+                })
+                .when(requestSpec)
+                .advisors(any(Consumer.class));
         when(requestSpec.call()).thenReturn(responseSpec);
         when(responseSpec.content()).thenReturn("I found 3 documents.");
 
-        SolrAssistant.ChatReply reply = assistant.send("user-7:session-4",
-                new SolrAssistant.ChatRequest("Find documents about SolrCloud"));
+        SolrAssistant.ChatReply reply =
+                assistant.send("user-7:session-4", new SolrAssistant.ChatRequest("Find documents about SolrCloud"));
 
         assertThat(reply.content()).isEqualTo("I found 3 documents.");
         verify(advisorSpec).param(SessionMemoryAdvisor.SESSION_ID_CONTEXT_KEY, "user-7:session-4");
@@ -76,8 +77,8 @@ class SolrAssistantTest {
         when(responseSpec.content()).thenReturn(null);
 
         assertThatExceptionOfType(SolrAssistant.EmptyAnswerException.class)
-                .isThrownBy(() -> assistant.send("user-7:session-4",
-                        new SolrAssistant.ChatRequest("Find documents about SolrCloud")))
+                .isThrownBy(() -> assistant.send(
+                        "user-7:session-4", new SolrAssistant.ChatRequest("Find documents about SolrCloud")))
                 .withMessageContaining("user-7:session-4");
     }
 
@@ -97,14 +98,18 @@ class SolrAssistantTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.user("Find documents about SolrCloud")).thenReturn(requestSpec);
         doAnswer(invocation -> {
-            invocation.<Consumer<ChatClient.AdvisorSpec>>getArgument(0).accept(advisorSpec);
-            return requestSpec;
-        }).when(requestSpec).advisors(any(Consumer.class));
+                    invocation.<Consumer<ChatClient.AdvisorSpec>>getArgument(0).accept(advisorSpec);
+                    return requestSpec;
+                })
+                .when(requestSpec)
+                .advisors(any(Consumer.class));
         when(requestSpec.stream()).thenReturn(responseSpec);
         when(responseSpec.content()).thenReturn(Flux.just("I found ", "3 ", "documents."));
 
-        List<String> deltas = assistant.stream("user-7:session-4",
-                new SolrAssistant.ChatRequest("Find documents about SolrCloud")).collectList().block();
+        List<String> deltas = assistant.stream(
+                        "user-7:session-4", new SolrAssistant.ChatRequest("Find documents about SolrCloud"))
+                .collectList()
+                .block();
 
         // Order is the whole point of a stream: the deltas must arrive as the model produced them,
         // not merely add up to the right answer.
@@ -127,9 +132,9 @@ class SolrAssistantTest {
         when(responseSpec.content()).thenReturn(Flux.empty());
 
         assertThatExceptionOfType(SolrAssistant.EmptyAnswerException.class)
-                .isThrownBy(() -> assistant.stream("user-7:session-4",
-                        new SolrAssistant.ChatRequest("Find documents about SolrCloud")).blockLast())
+                .isThrownBy(() -> assistant.stream(
+                                "user-7:session-4", new SolrAssistant.ChatRequest("Find documents about SolrCloud"))
+                        .blockLast())
                 .withMessageContaining("user-7:session-4");
     }
-
 }

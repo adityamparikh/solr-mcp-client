@@ -100,7 +100,8 @@ Or open Swagger UI at <http://localhost:9090/swagger-ui.html>.
 ## Build and run
 
 ```bash
-./gradlew build                 # compile + test + 80% instruction coverage gate
+./gradlew build                 # format check, compile, tests, architecture rules, 80% coverage gate
+./gradlew spotlessApply         # fix formatting
 ./gradlew bootRun               # run with the default profile (mcp-stdio)
 
 # pick a different outbound transport

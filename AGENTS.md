@@ -8,7 +8,8 @@
 ## Commands
 
 ```bash
-./gradlew build       # compile + test + 80% instruction coverage gate
+./gradlew build           # every gate: format check, NullAway, tests, architecture rules, 80% coverage
+./gradlew spotlessApply   # fix formatting (Palantir Java Format)
 ./gradlew test
 ./gradlew bootRun
 ./gradlew bootRun --args='--spring.profiles.active=mcp-http'
@@ -18,6 +19,47 @@
 
 Gradle is the only build system; the Maven build was removed. Versions live in
 `gradle/libs.versions.toml` — add dependencies there, not inline.
+
+## Quality gates
+
+`./gradlew build` is the definition of done. It runs, and fails on, every check below, and CI
+(`.github/workflows/ci.yml`) runs the same command on each pull request. Prose in this file explains
+the rules; the build enforces them.
+
+| Gate | Enforced by | Fix with |
+|------|-------------|----------|
+| Formatting (Palantir Java Format) | `spotlessCheck` | `./gradlew spotlessApply` |
+| Null safety in `@NullMarked` code | NullAway at `ERROR` during compilation | fix the nullness, or model it with `@Nullable` |
+| Tests | `test` | fix the code or the test's expectation |
+| Module boundaries, no cycles | `ArchitectureTest` (Spring Modulith `verify()`) | move the type or invert the dependency |
+| Java, Spring and test conventions; rules from this file | `ArchitectureTest` (Taikai / ArchUnit) | change the code to follow the rule |
+| 80% instruction coverage | `jacocoTestCoverageVerification` | add tests |
+
+`ArchitectureTest` is ordered first (`@Order(1)`, enabled by
+`src/test/resources/junit-platform.properties`), so a structural mistake is reported before the
+behavioural suite runs.
+
+Rules for working inside the gates:
+
+- Run `./gradlew spotlessApply` and then `./gradlew build` before saying a change is done. Report a
+  failure as a failure, and say which verification could not run and why.
+- **Do not lower thresholds, disable tests or weaken architecture rules merely to make the build
+  pass.** That means: do not lower the coverage minimum or add coverage exclusions; do not delete,
+  `@Disabled` or empty out a test; do not loosen or remove a rule in `ArchitectureTest`; do not
+  exclude files from Spotless; do not skip tasks with `-x`. A change to the quality policy is its
+  own change, with its own explanation and review.
+- **Fix, don't silence.** No `@SuppressWarnings` (including `"NullAway"`), no `// NOSONAR`, no
+  marking a Sonar issue "won't fix" to get a gate to pass. If a finding looks like a false positive,
+  explain why and leave the decision to a person.
+- Tests assert behaviour a caller can observe: status and body, validation, failure handling, what
+  must not leak to the caller. Coverage shows what ran, not what was checked.
+- A rule you would reject a pull request for belongs in `ArchitectureTest`, not only in this file.
+  `applicationConfigurationNeverUsesConditionalOnBean` and `applicationCodeStaysModelAgnostic` are
+  rules from "Spring wiring rules" below made executable; add new ones the same way.
+- Spring Modulith and Taikai are test-scope dependencies. Do not add a runtime artifact of either.
+- `./gradlew sonar` publishes to SonarCloud (`SONAR_TOKEN` required). With the SonarQube MCP server
+  configured, read the rule behind each open issue before changing code, fix the root cause, then
+  re-run the build and the scan to confirm.
 
 ## Architecture
 
@@ -196,6 +238,7 @@ shared `config` or `service` package.
 ## Testing
 
 - `./gradlew build` enforces 80% instruction coverage (JaCoCo), excluding the application class.
+  See "Quality gates" above for every check the build runs.
 - Use `@WebMvcTest` with `@MockitoBean` for REST contracts, plain unit tests for `SolrAssistant` and
   the config classes, and `@SpringBootTest` for wiring that only fails in a real context.
 - Context tests set `spring.ai.mcp.client.initialized=false` so the transport binds without

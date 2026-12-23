@@ -16,15 +16,15 @@
  */
 package org.apache.solr.mcp.client.mcp;
 
+import static java.util.Objects.requireNonNull;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.mcp.client.common.autoconfigure.properties.McpStdioClientProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-
-import static java.util.Objects.requireNonNull;
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Verifies the {@code mcp-stdio-docker} wiring without launching a container: the client is left
@@ -38,12 +38,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code -e} flags, because the {@code env} map the SDK understands is applied to the {@code docker}
  * CLI process and never reaches the container.
  */
-@SpringBootTest(properties = {
-        "spring.ai.mcp.client.initialized=false",
-        "spring.ai.anthropic.api-key=test-key",
-        "SOLR_URL=http://solr.example.com:8983/solr/",
-        "SOLR_MCP_IMAGE=solr-mcp:9.9.9"
-})
+@SpringBootTest(
+        properties = {
+            "spring.ai.mcp.client.initialized=false",
+            "spring.ai.anthropic.api-key=test-key",
+            "SOLR_URL=http://solr.example.com:8983/solr/",
+            "SOLR_MCP_IMAGE=solr-mcp:9.9.9"
+        })
 @ActiveProfiles("mcp-stdio-docker")
 class McpStdioDockerTransportWiringTest {
 
@@ -58,7 +59,8 @@ class McpStdioDockerTransportWiringTest {
 
     @Test
     void launchesTheSolrMcpServerAsAContainerWithStdinHeldOpen() {
-        var parameters = requireNonNull(stdioProperties.toServerParameters().get("solr-mcp"),
+        var parameters = requireNonNull(
+                stdioProperties.toServerParameters().get("solr-mcp"),
                 "the mcp-stdio profile should configure a 'solr-mcp' server");
 
         assertThat(parameters.getCommand()).isEqualTo("docker");
@@ -68,11 +70,11 @@ class McpStdioDockerTransportWiringTest {
 
     @Test
     void passesSolrCoordinatesAsAContainerEnvironmentFlag() {
-        var parameters = requireNonNull(stdioProperties.toServerParameters().get("solr-mcp"),
+        var parameters = requireNonNull(
+                stdioProperties.toServerParameters().get("solr-mcp"),
                 "the mcp-stdio profile should configure a 'solr-mcp' server");
 
-        assertThat(parameters.getArgs())
-                .containsSequence("-e", "SOLR_URL=http://solr.example.com:8983/solr/");
+        assertThat(parameters.getArgs()).containsSequence("-e", "SOLR_URL=http://solr.example.com:8983/solr/");
     }
 
     /**
@@ -82,7 +84,8 @@ class McpStdioDockerTransportWiringTest {
      */
     @Test
     void leavesTheServerProfileToTheImageAndTheServersOwnDefault() {
-        var parameters = requireNonNull(stdioProperties.toServerParameters().get("solr-mcp"),
+        var parameters = requireNonNull(
+                stdioProperties.toServerParameters().get("solr-mcp"),
                 "the mcp-stdio profile should configure a 'solr-mcp' server");
 
         assertThat(parameters.getArgs()).noneMatch(arg -> arg.contains("SPRING_PROFILES_ACTIVE"));
@@ -90,7 +93,8 @@ class McpStdioDockerTransportWiringTest {
 
     @Test
     void resolvesTheHostAliasSoSolrOnTheHostIsReachableFromInsideTheContainer() {
-        var parameters = requireNonNull(stdioProperties.toServerParameters().get("solr-mcp"),
+        var parameters = requireNonNull(
+                stdioProperties.toServerParameters().get("solr-mcp"),
                 "the mcp-stdio profile should configure a 'solr-mcp' server");
 
         assertThat(parameters.getArgs()).contains("--add-host=host.docker.internal:host-gateway");
@@ -98,11 +102,10 @@ class McpStdioDockerTransportWiringTest {
 
     @Test
     void leavesTheEnvMapEmptyBecauseItWouldReachTheDockerCliRatherThanTheContainer() {
-        var parameters = requireNonNull(stdioProperties.toServerParameters().get("solr-mcp"),
+        var parameters = requireNonNull(
+                stdioProperties.toServerParameters().get("solr-mcp"),
                 "the mcp-stdio profile should configure a 'solr-mcp' server");
 
-        assertThat(parameters.getEnv())
-                .doesNotContainKey("SOLR_URL")
-                .doesNotContainKey("SPRING_PROFILES_ACTIVE");
+        assertThat(parameters.getEnv()).doesNotContainKey("SOLR_URL").doesNotContainKey("SPRING_PROFILES_ACTIVE");
     }
 }

@@ -161,5 +161,4 @@ class ChatClientConfiguration {
                 .defaultTools(mcpToolCallbacks)
                 .build();
     }
-
 }

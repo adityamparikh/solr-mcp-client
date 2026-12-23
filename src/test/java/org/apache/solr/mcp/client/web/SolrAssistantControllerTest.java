@@ -16,21 +16,6 @@
  */
 package org.apache.solr.mcp.client.web;
 
-import io.modelcontextprotocol.spec.McpTransportException;
-import org.apache.solr.mcp.client.assistant.SolrAssistant;
-import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatReply;
-import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatRequest;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.http.MediaType;
-import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
-import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import reactor.core.publisher.Flux;
-
 import static java.util.Objects.requireNonNull;
 import static org.apache.solr.mcp.client.web.SolrAssistantController.CONVERSATION_ID_HEADER;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +33,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import io.modelcontextprotocol.spec.McpTransportException;
+import org.apache.solr.mcp.client.assistant.SolrAssistant;
+import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatReply;
+import org.apache.solr.mcp.client.assistant.SolrAssistant.ChatRequest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import reactor.core.publisher.Flux;
 
 // spring.ai.model.chat is pinned so the slice does not depend on which model API keys a
 // developer happens to have exported.
@@ -70,7 +70,8 @@ class SolrAssistantControllerTest {
 
         mockMvc.perform(post("/api/v1/chat")
                         .header(CONVERSATION_ID_HEADER, "user-7:session-4")
-                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
                 .andExpect(status().isOk())
                 // The conversation travels in the header in both directions; the body carries only
                 // the answer.
@@ -85,7 +86,9 @@ class SolrAssistantControllerTest {
 
         String issued = mockMvc.perform(chat("/api/v1/chat"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getHeader(CONVERSATION_ID_HEADER);
+                .andReturn()
+                .getResponse()
+                .getHeader(CONVERSATION_ID_HEADER);
 
         // No shared "default" bucket: an omitted header must not join other callers' memory.
         assertThat(issued).isNotBlank().isNotEqualTo("default");
@@ -107,9 +110,8 @@ class SolrAssistantControllerTest {
         given(assistant.send(anyString(), any(ChatRequest.class))).willReturn(new ChatReply("ok"));
 
         // Versions are compared semantically, not textually.
-        for (String segment : new String[]{"v1", "1", "1.0", "1.0.0"}) {
-            mockMvc.perform(chat("/api/" + segment + "/chat"))
-                    .andExpect(status().isOk());
+        for (String segment : new String[] {"v1", "1", "1.0", "1.0.0"}) {
+            mockMvc.perform(chat("/api/" + segment + "/chat")).andExpect(status().isOk());
         }
     }
 
@@ -118,8 +120,7 @@ class SolrAssistantControllerTest {
         // spring.mvc.apiversion.default makes 1.0 the version for a request that resolves none, but
         // it cannot make an unversioned URL reach a handler: the segment is part of the mapping
         // template, so this is a 404 rather than a 400 about the version.
-        mockMvc.perform(chat("/api/chat"))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(chat("/api/chat")).andExpect(status().isNotFound());
 
         then(assistant).should(never()).send(anyString(), any(ChatRequest.class));
     }
@@ -127,23 +128,22 @@ class SolrAssistantControllerTest {
     @Test
     void rejectsAnUnsupportedApiVersion() throws Exception {
         // An unknown version is a 400 about the version, not a 404 that looks like a wrong URL.
-        mockMvc.perform(chat("/api/v9/chat"))
-                .andExpect(status().isBadRequest());
+        mockMvc.perform(chat("/api/v9/chat")).andExpect(status().isBadRequest());
 
         then(assistant).should(never()).send(anyString(), any(ChatRequest.class));
     }
 
     @Test
     void rejectsAnUnparseableVersionSegment() throws Exception {
-        mockMvc.perform(chat("/api/banana/chat"))
-                .andExpect(status().isBadRequest());
+        mockMvc.perform(chat("/api/banana/chat")).andExpect(status().isBadRequest());
 
         then(assistant).should(never()).send(anyString(), any(ChatRequest.class));
     }
 
     @Test
     void rejectsABlankMessage() throws Exception {
-        mockMvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"message":""}"""))
                 .andExpect(status().isBadRequest())
@@ -166,8 +166,9 @@ class SolrAssistantControllerTest {
 
     @Test
     void reportsAFailedServiceTokenAsBadGatewayWithoutLeakingTheCause() throws Exception {
-        given(assistant.send(anyString(), any(ChatRequest.class))).willThrow(new OAuth2AuthorizationException(
-                new OAuth2Error("invalid_client", "bad secret for https://idp.internal/token", null)));
+        given(assistant.send(anyString(), any(ChatRequest.class)))
+                .willThrow(new OAuth2AuthorizationException(
+                        new OAuth2Error("invalid_client", "bad secret for https://idp.internal/token", null)));
 
         mockMvc.perform(chat("/api/v1/chat"))
                 .andExpect(status().isBadGateway())
@@ -178,8 +179,9 @@ class SolrAssistantControllerTest {
     void reportsAnEmptyModelAnswerAsBadGateway() throws Exception {
         // ChatClient reports "completed with no content" as a null body. It must surface as an
         // upstream failure, not as a 200 carrying {"content": null}.
-        given(assistant.send(anyString(), any(ChatRequest.class))).willThrow(
-                new SolrAssistant.EmptyAnswerException("The chat model returned no content for conversation c-1"));
+        given(assistant.send(anyString(), any(ChatRequest.class)))
+                .willThrow(new SolrAssistant.EmptyAnswerException(
+                        "The chat model returned no content for conversation c-1"));
 
         mockMvc.perform(chat("/api/v1/chat"))
                 .andExpect(status().isBadGateway())
@@ -193,7 +195,8 @@ class SolrAssistantControllerTest {
 
         String body = streamBody(post("/api/v1/stream")
                 .header(CONVERSATION_ID_HEADER, "user-7:session-4")
-                .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY));
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_BODY));
 
         // The body is the answer and nothing else: no framing to strip, so a client appends what
         // arrives and is done.
@@ -210,8 +213,8 @@ class SolrAssistantControllerTest {
         given(assistant.stream(anyString(), any(ChatRequest.class)))
                 .willReturn(Flux.just("Your", " films", " collection.\n\n", "- .45\n", "- 8 Mile"));
 
-        String body = streamBody(post("/api/v1/stream")
-                .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY));
+        String body = streamBody(
+                post("/api/v1/stream").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY));
 
         assertThat(body).isEqualTo("""
                 Your films collection.
@@ -229,8 +232,11 @@ class SolrAssistantControllerTest {
                 .willReturn(Flux.just("¿Quién es el señor ", "López?"));
 
         var response = mockMvc.perform(asyncDispatch(mockMvc.perform(post("/api/v1/stream")
-                .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY)).andReturn()))
-                .andReturn().getResponse();
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(VALID_BODY))
+                        .andReturn()))
+                .andReturn()
+                .getResponse();
 
         assertThat(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
                 .isEqualTo("¿Quién es el señor López?");
@@ -246,7 +252,8 @@ class SolrAssistantControllerTest {
         // rather than quietly served the framing this endpoint removed.
         mockMvc.perform(post("/api/v1/stream")
                         .accept(MediaType.TEXT_EVENT_STREAM)
-                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
                 .andExpect(status().isNotAcceptable())
                 .andExpect(jsonPath("$.detail").value("Acceptable representations: [text/plain]."));
 
@@ -261,7 +268,8 @@ class SolrAssistantControllerTest {
 
         mockMvc.perform(post("/api/v1/stream")
                         .header(CONVERSATION_ID_HEADER, "user-7:session-4")
-                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
                 .andExpect(header().string(CONVERSATION_ID_HEADER, "user-7:session-4"))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN));
     }
@@ -271,8 +279,11 @@ class SolrAssistantControllerTest {
         given(assistant.stream(anyString(), any(ChatRequest.class))).willReturn(Flux.just("Hello."));
 
         String issued = mockMvc.perform(post("/api/v1/stream")
-                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
-                .andReturn().getResponse().getHeader(CONVERSATION_ID_HEADER);
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andReturn()
+                .getResponse()
+                .getHeader(CONVERSATION_ID_HEADER);
 
         assertThat(issued).isNotBlank().isNotEqualTo("default");
         then(assistant).should().stream(eq(issued), any(ChatRequest.class));
@@ -285,16 +296,20 @@ class SolrAssistantControllerTest {
         // error is propagated and the response aborted: whatever was produced before it stands, and
         // the missing terminating chunk is what tells a client the answer is incomplete.
         given(assistant.stream(anyString(), any(ChatRequest.class)))
-                .willReturn(Flux.concat(Flux.just("I found "), Flux.error(
-                        new McpTransportException("stream closed while awaiting the tool result"))));
+                .willReturn(Flux.concat(
+                        Flux.just("I found "),
+                        Flux.error(new McpTransportException("stream closed while awaiting the tool result"))));
 
         var started = mockMvc.perform(post("/api/v1/stream")
-                .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY)).andReturn();
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY))
+                .andReturn();
 
         // The advice declines a committed response, so the failure stays unresolved and surfaces
         // as the aborted dispatch a container turns into a truncated body.
         assertThatThrownBy(() -> mockMvc.perform(asyncDispatch(started)))
-                .rootCause().isInstanceOf(McpTransportException.class);
+                .rootCause()
+                .isInstanceOf(McpTransportException.class);
 
         // What had already been written survives, and no problem detail was appended to it: a body
         // of streamed text with JSON glued on the end would parse as neither.
@@ -308,7 +323,8 @@ class SolrAssistantControllerTest {
     void rejectsABlankMessageBeforeOpeningTheStream() throws Exception {
         // Validation fails before the handler runs, so nothing is committed yet and this stays a
         // normal RFC 9457 400 rather than a 200 whose first frame is an error.
-        mockMvc.perform(post("/api/v1/stream").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/stream")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"message":""}"""))
                 .andExpect(status().isBadRequest())
@@ -341,8 +357,8 @@ class SolrAssistantControllerTest {
     }
 
     private String issuedConversationId() throws Exception {
-        return requireNonNull(mockMvc.perform(chat("/api/v1/chat"))
-                .andReturn().getResponse().getHeader(CONVERSATION_ID_HEADER),
+        return requireNonNull(
+                mockMvc.perform(chat("/api/v1/chat")).andReturn().getResponse().getHeader(CONVERSATION_ID_HEADER),
                 CONVERSATION_ID_HEADER + " should be echoed on every response");
     }
 }

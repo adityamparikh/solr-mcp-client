@@ -16,20 +16,20 @@
  */
 package org.apache.solr.mcp.client.mcp;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
-
 class McpToolVerifierTest {
 
-    private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withUserConfiguration(McpToolVerifier.class);
+    private final ApplicationContextRunner runner =
+            new ApplicationContextRunner().withUserConfiguration(McpToolVerifier.class);
 
     @Test
     void startsWhenTheServerOffersTools() {
@@ -42,7 +42,8 @@ class McpToolVerifierTest {
         // Covers both "no connection configured" and "connected to the wrong server": either way
         // the assistant has nothing to call.
         runner.withBean(ToolCallbackProvider.class, () -> provider())
-                .run(context -> assertThat(context).hasFailed()
+                .run(context -> assertThat(context)
+                        .hasFailed()
                         .getFailure()
                         .rootCause()
                         .isInstanceOf(IllegalStateException.class)
@@ -52,7 +53,8 @@ class McpToolVerifierTest {
 
     @Test
     void failsWhenThereIsNoToolProviderAtAll() {
-        runner.run(context -> assertThat(context).hasFailed()
+        runner.run(context -> assertThat(context)
+                .hasFailed()
                 .getFailure()
                 .rootCause()
                 .isInstanceOf(IllegalStateException.class)
@@ -66,7 +68,8 @@ class McpToolVerifierTest {
         // not reach a server replaces this bean instead of setting the property.
         runner.withBean(ToolCallbackProvider.class, () -> provider())
                 .withPropertyValues("spring.ai.mcp.client.initialized=false")
-                .run(context -> assertThat(context).hasFailed()
+                .run(context -> assertThat(context)
+                        .hasFailed()
                         .getFailure()
                         .rootCause()
                         .isInstanceOf(IllegalStateException.class)

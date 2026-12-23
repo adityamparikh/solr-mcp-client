@@ -17,6 +17,11 @@
 package org.apache.solr.mcp.client.mcp;
 
 import jakarta.annotation.PostConstruct;
+import java.util.Arrays;
+import java.util.Optional;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.ToolCallback;
@@ -24,12 +29,6 @@ import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
-
-import java.util.Arrays;
-import java.util.Optional;
-import java.util.SortedSet;
-import java.util.TreeSet;
-import java.util.stream.Collectors;
 
 /**
  * Fails startup unless the Solr MCP server actually offers tools to call.
@@ -103,8 +102,7 @@ public class McpToolVerifier {
      * conditions warrant the same diagnosis.
      */
     private SortedSet<String> availableToolNames() {
-        return Optional.ofNullable(toolCallbacks.getIfAvailable())
-                .stream()
+        return Optional.ofNullable(toolCallbacks.getIfAvailable()).stream()
                 .flatMap(provider -> Arrays.stream(provider.getToolCallbacks()))
                 .map(ToolCallback::getToolDefinition)
                 .map(ToolDefinition::name)

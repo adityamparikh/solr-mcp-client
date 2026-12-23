@@ -16,10 +16,18 @@
  */
 package org.apache.solr.mcp.client.assistant;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -47,15 +55,6 @@ import org.springframework.ai.session.advisor.SessionTurnAdvisor;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.function.FunctionToolCallback;
-
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * Pins the advisor chain the assistant's {@link ChatClient} is built with.
@@ -112,14 +111,12 @@ class ChatClientConfigurationTest {
         ToolCallbackProvider toolCallbacks = mock(ToolCallbackProvider.class);
         when(toolCallbacks.getToolCallbacks()).thenReturn(new ToolCallback[0]);
 
-        ChatClient chatClient =
-                configuration.chatClient(ChatClient.builder(chatModel), sessionService, toolCallbacks);
+        ChatClient chatClient = configuration.chatClient(ChatClient.builder(chatModel), sessionService, toolCallbacks);
 
         // The session id is supplied per request by SolrAssistant, never defaulted, so the
         // session advisors reject the call without it.
-        var requestSpec = (DefaultChatClient.DefaultChatClientRequestSpec) chatClient.prompt()
-                .user("hello")
-                .advisors(SessionAdvisors.session("test"));
+        var requestSpec = (DefaultChatClient.DefaultChatClientRequestSpec)
+                chatClient.prompt().user("hello").advisors(SessionAdvisors.session("test"));
         requestSpec.call().content();
 
         return requestSpec.getAdvisors();
@@ -188,21 +185,33 @@ class ChatClientConfigurationTest {
     void replaysEarlierTurnsOfTheSameSessionOnly() {
         ChatModel chatModel = mock(ChatModel.class);
         when(chatModel.getOptions()).thenReturn(toolCapableOptions());
-        when(chatModel.call(any(Prompt.class))).thenReturn(
-                new ChatResponse(List.of(new Generation(new AssistantMessage("Noted: films.")))),
-                new ChatResponse(List.of(new Generation(new AssistantMessage("You said films.")))),
-                new ChatResponse(List.of(new Generation(new AssistantMessage("I don't know.")))));
+        when(chatModel.call(any(Prompt.class)))
+                .thenReturn(
+                        new ChatResponse(List.of(new Generation(new AssistantMessage("Noted: films.")))),
+                        new ChatResponse(List.of(new Generation(new AssistantMessage("You said films.")))),
+                        new ChatResponse(List.of(new Generation(new AssistantMessage("I don't know.")))));
         ToolCallbackProvider toolCallbacks = mock(ToolCallbackProvider.class);
         when(toolCallbacks.getToolCallbacks()).thenReturn(new ToolCallback[0]);
-        ChatClient chatClient =
-                configuration.chatClient(ChatClient.builder(chatModel), sessionService, toolCallbacks);
+        ChatClient chatClient = configuration.chatClient(ChatClient.builder(chatModel), sessionService, toolCallbacks);
 
-        chatClient.prompt().user("My collection is called films.")
-                .advisors(SessionAdvisors.session("alice")).call().content();
-        chatClient.prompt().user("Which collection did I mention?")
-                .advisors(SessionAdvisors.session("alice")).call().content();
-        chatClient.prompt().user("Which collection did I mention?")
-                .advisors(SessionAdvisors.session("bob")).call().content();
+        chatClient
+                .prompt()
+                .user("My collection is called films.")
+                .advisors(SessionAdvisors.session("alice"))
+                .call()
+                .content();
+        chatClient
+                .prompt()
+                .user("Which collection did I mention?")
+                .advisors(SessionAdvisors.session("alice"))
+                .call()
+                .content();
+        chatClient
+                .prompt()
+                .user("Which collection did I mention?")
+                .advisors(SessionAdvisors.session("bob"))
+                .call()
+                .content();
 
         ArgumentCaptor<Prompt> prompts = ArgumentCaptor.forClass(Prompt.class);
         verify(chatModel, times(3)).call(prompts.capture());
@@ -226,26 +235,25 @@ class ChatClientConfigurationTest {
     void logsTheToolNegotiationRoundTripsAndNotJustTheEndsOfTheExchange() {
         ListAppender<ILoggingEvent> logged = captureDebugLogsOfSimpleLoggerAdvisor();
 
-        ToolCallback countDocuments = FunctionToolCallback
-                .builder("countDocuments", () -> "42")
+        ToolCallback countDocuments = FunctionToolCallback.builder("countDocuments", () -> "42")
                 .description("Counts the documents in the films collection")
                 .inputType(Void.class)
                 .build();
         ToolCallbackProvider toolCallbacks = mock(ToolCallbackProvider.class);
-        when(toolCallbacks.getToolCallbacks()).thenReturn(new ToolCallback[]{countDocuments});
+        when(toolCallbacks.getToolCallbacks()).thenReturn(new ToolCallback[] {countDocuments});
 
         AssistantMessage callsTheTool = AssistantMessage.builder()
                 .content("")
-                .toolCalls(List.of(new AssistantMessage.ToolCall(
-                        "call-1", "function", "countDocuments", "{}")))
+                .toolCalls(List.of(new AssistantMessage.ToolCall("call-1", "function", "countDocuments", "{}")))
                 .build();
 
         ChatModel chatModel = mock(ChatModel.class);
         when(chatModel.getOptions()).thenReturn(toolCapableOptions());
-        when(chatModel.call(any(Prompt.class))).thenReturn(
-                new ChatResponse(List.of(new Generation(callsTheTool))),
-                new ChatResponse(List.of(new Generation(
-                        new AssistantMessage("The films collection holds 42 documents.")))));
+        when(chatModel.call(any(Prompt.class)))
+                .thenReturn(
+                        new ChatResponse(List.of(new Generation(callsTheTool))),
+                        new ChatResponse(List.of(
+                                new Generation(new AssistantMessage("The films collection holds 42 documents.")))));
 
         configuration
                 .chatClient(ChatClient.builder(chatModel), sessionService, toolCallbacks)
@@ -264,8 +272,7 @@ class ChatClientConfigurationTest {
         // order: the question, the tool call, its result and the answer.
         assertThat(sessionService.getMessages("test"))
                 .extracting(Message::getMessageType)
-                .containsExactly(MessageType.USER, MessageType.ASSISTANT, MessageType.TOOL,
-                        MessageType.ASSISTANT);
+                .containsExactly(MessageType.USER, MessageType.ASSISTANT, MessageType.TOOL, MessageType.ASSISTANT);
     }
 
     private static List<String> texts(List<Message> messages) {
